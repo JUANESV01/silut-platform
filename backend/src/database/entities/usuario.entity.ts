@@ -40,6 +40,15 @@ export class Usuario {
   @Column({ name: 'bloqueado_hasta', type: 'timestamptz', nullable: true })
   bloqueadoHasta: Date | null;
 
+  @Column({ name: 'reset_token_hash', type: 'varchar', length: 128, nullable: true })
+  resetTokenHash: string | null;
+
+  @Column({ name: 'reset_token_expira', type: 'timestamptz', nullable: true })
+  resetTokenExpira: Date | null;
+
+  @Column({ name: 'reset_token_intentos', type: 'int', default: 0 })
+  resetTokenIntentos: number;
+
   @Column({ name: 'ultimo_acceso', type: 'timestamptz', nullable: true })
   ultimoAcceso: Date | null;
 

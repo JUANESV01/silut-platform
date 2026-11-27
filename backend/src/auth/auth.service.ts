@@ -31,6 +31,9 @@ import {
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
 
+// Tolerancia estándar RFC 6238 (±30 s) para evitar rechazos por desfase de reloj en Google Authenticator / Authy
+authenticator.options = { window: 1 };
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -327,10 +330,16 @@ export class AuthService {
     const codigo = String(randomInt(100000, 999999));
     const codigoHash = createHash('sha256').update(`${correo}:${codigo}`).digest('hex');
 
+    // Persistimos en PostgreSQL (stateless AD-8) y además en caché para respaldo
+    usuario.resetTokenHash = codigoHash;
+    usuario.resetTokenExpira = new Date(Date.now() + 15 * 60 * 1000);
+    usuario.resetTokenIntentos = 0;
+    await this.usuarioRepo.save(usuario);
+
     await this.cacheService.set(
       `pwd:reset:${correo}`,
       { hash: codigoHash, usuarioId: usuario.id, intentos: 0 },
-      15 * 60, // 15 minutos
+      15 * 60,
     );
 
     this.eventEmitter.emit('usuario.recuperacion_clave', {
@@ -362,19 +371,37 @@ export class AuthService {
 
   async restablecerClave(dto: RestablecerClaveDto, ip: string) {
     const correo = dto.correo.trim().toLowerCase();
-    const registro = await this.cacheService.get<{
+    const usuario = await this.usuarioRepo.findOne({
+      where: { correo, activo: true },
+    });
+
+    const cached = await this.cacheService.get<{
       hash: string;
       usuarioId: string;
       intentos: number;
     }>(`pwd:reset:${correo}`);
 
-    if (!registro) {
+    const dbValido =
+      !!usuario?.resetTokenHash &&
+      !!usuario?.resetTokenExpira &&
+      usuario.resetTokenExpira.getTime() > Date.now();
+
+    const hashGuardado = dbValido ? usuario!.resetTokenHash! : cached?.hash;
+    const intentosActuales = dbValido
+      ? usuario!.resetTokenIntentos || 0
+      : cached?.intentos || 0;
+
+    if (!usuario || !hashGuardado) {
       throw new UnprocessableEntityException(
         'El código de recuperación es inválido o ha expirado. Solicita uno nuevo.',
       );
     }
 
-    if (registro.intentos >= 5) {
+    if (intentosActuales >= 5) {
+      usuario.resetTokenHash = null;
+      usuario.resetTokenExpira = null;
+      usuario.resetTokenIntentos = 0;
+      await this.usuarioRepo.save(usuario);
       await this.cacheService.del(`pwd:reset:${correo}`);
       throw new HttpException(
         {
@@ -389,18 +416,22 @@ export class AuthService {
       .update(`${correo}:${dto.codigo.trim()}`)
       .digest('hex');
 
-    if (incomingHash !== registro.hash) {
-      await this.cacheService.set(
-        `pwd:reset:${correo}`,
-        { ...registro, intentos: registro.intentos + 1 },
-        15 * 60,
-      );
+    if (incomingHash !== hashGuardado) {
+      usuario.resetTokenIntentos = intentosActuales + 1;
+      await this.usuarioRepo.save(usuario);
+      if (cached) {
+        await this.cacheService.set(
+          `pwd:reset:${correo}`,
+          { ...cached, intentos: intentosActuales + 1 },
+          15 * 60,
+        );
+      }
       this.eventEmitter.emit('auditoria.registrar', {
-        usuarioId: registro.usuarioId,
+        usuarioId: usuario.id,
         usuarioCorreo: correo,
         accion: 'RESTABLECIMIENTO_CLAVE_FALLIDO',
         entidad: 'Usuario',
-        entidadId: registro.usuarioId,
+        entidadId: usuario.id,
         detalle: 'Código de recuperación incorrecto',
         ip,
         exitoso: false,
@@ -408,17 +439,13 @@ export class AuthService {
       throw new UnprocessableEntityException('El código de verificación ingresado es incorrecto.');
     }
 
-    const usuario = await this.usuarioRepo.findOne({
-      where: { id: registro.usuarioId, activo: true },
-    });
-    if (!usuario) {
-      throw new NotFoundException('Cuenta no disponible');
-    }
-
     usuario.hashClave = await bcrypt.hash(dto.claveNueva, 12);
     usuario.debeCambiarClave = false;
     usuario.intentosFallidos = 0;
     usuario.bloqueadoHasta = null;
+    usuario.resetTokenHash = null;
+    usuario.resetTokenExpira = null;
+    usuario.resetTokenIntentos = 0;
     await this.usuarioRepo.save(usuario);
     await this.cacheService.del(`pwd:reset:${correo}`);
 
@@ -450,7 +477,10 @@ export class AuthService {
     );
     const qrDataUrl = await QRCode.toDataURL(otpauthUrl);
 
-    // Guardamos el secreto temporalmente hasta que el usuario confirme el código
+    // Guardamos el secreto en PostgreSQL (sin activar aún) + caché para sobrevivir reinicios
+    usuario.mfaSecreto = secret;
+    usuario.mfaActivo = false;
+    await this.usuarioRepo.save(usuario);
     await this.cacheService.set(`mfa:pending:${usuarioId}`, secret, 600);
 
     return {
