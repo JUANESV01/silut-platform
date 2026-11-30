@@ -13,3 +13,4 @@ npm-debug.log*
 tmp/
 *.sqlite
 *.db
+*.tsbuildinfo

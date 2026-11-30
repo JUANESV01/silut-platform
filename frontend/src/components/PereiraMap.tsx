@@ -9,6 +9,15 @@ export interface PuntoGeografico {
   lng: number;
 }
 
+function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 /**
  * Mapa interactivo de Pereira (OpenStreetMap + Leaflet) para el Dashboard Geográfico (ADM-05).
  */
@@ -55,9 +64,9 @@ export const PereiraMap: React.FC<{ puntos: PuntoGeografico[] }> = ({ puntos }) 
       })
         .bindPopup(
           `<div style="font-family:sans-serif">
-            <strong style="color:#1B365D">${p.barrio}</strong><br/>
-            <span style="color:#475569;font-size:12px">${p.comuna}</span><br/>
-            <strong style="color:#B47B2B">${p.total} estudiante(s)</strong>
+            <strong style="color:#1B365D">${escapeHtml(p.barrio)}</strong><br/>
+            <span style="color:#475569;font-size:12px">${escapeHtml(p.comuna)}</span><br/>
+            <strong style="color:#B47B2B">${Number(p.total)} estudiante(s)</strong>
           </div>`,
         )
         .addTo(map);

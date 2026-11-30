@@ -50,12 +50,6 @@ export class VerificarMfaDto {
   codigo: string;
 }
 
-export class SolicitarRecuperacionDto {
-  @ApiProperty({ example: 'estudiante@lucytejada.pereira.gov.co' })
-  @IsEmail({}, { message: 'Ingrese un correo electrónico válido' })
-  correo: string;
-}
-
 export class RestablecerClaveDto {
   @ApiProperty({ example: 'juan.villegas@lucytejada.pereira.gov.co' })
   @IsEmail({}, { message: 'Ingrese un correo electrónico válido' })

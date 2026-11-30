@@ -109,10 +109,14 @@ export const EstudiantePortalPage: React.FC = () => {
   };
 
   const marcarLeida = async (id: string) => {
-    await apiClient.patch(`/notificaciones/${id}/leida`);
-    setNotificaciones((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, leida: true } : n)),
-    );
+    try {
+      await apiClient.patch(`/notificaciones/${id}/leida`);
+      setNotificaciones((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, leida: true } : n)),
+      );
+    } catch (err) {
+      setError(extractErrorMessage(err, 'No se pudo actualizar la notificación'));
+    }
   };
 
   if (cargando) {

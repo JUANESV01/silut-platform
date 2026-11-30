@@ -4,8 +4,8 @@ Este manual cubre los flujos operativos de cada rol institucional, la navegació
 
 ## Navegación General y Seguridad de Cuenta (Todos los Roles)
 - **Barra lateral izquierda desplegable**: permite acceder con un clic a la Oferta Formativa, los módulos de tu rol, **Seguridad y Clave** (`/seguridad`) y **Términos y Privacidad** (`/terminos`). En escritorio puedes contraerla o expandirla; en celular se abre como menú deslizante.
-- **Recuperar contraseña**: si olvidaste tu clave, ingresa a **¿Olvidaste tu contraseña?** en el Login (`/recuperar-clave`), solicita el código temporal de 6 dígitos (vigencia 15 min) y define una nueva clave segura.
-- **Cambiar contraseña y 2FA**: desde **Seguridad y Clave** en la barra lateral, cualquier usuario autenticado puede cambiar su contraseña actual y activar la verificación en dos pasos (TOTP con QR).
+- **Recuperar contraseña (sin correo)**: si olvidaste tu clave, ingresa a **¿Olvidaste tu contraseña?** en el Login (`/recuperar-clave`), introduce tu correo y el **Código de Recuperación Personal** (`SILUT-XXXX-XXXX-XXXX`) que guardaste al crear tu cuenta, y define una nueva clave segura. Al finalizar se genera un nuevo código automáticamente.
+- **Cambiar contraseña, rotar código y 2FA**: desde **Seguridad y Clave** en la barra lateral (`/seguridad`), cualquier usuario autenticado puede cambiar su contraseña actual, generar un nuevo código de recuperación personal (descargable en `.txt`) y activar la verificación en dos pasos gratuita (TOTP con QR en Google Authenticator o Authy).
 
 ---
 
@@ -16,7 +16,7 @@ Este manual cubre los flujos operativos de cada rol institucional, la navegació
 2. Diligencia tus datos personales y selecciona tu **Barrio de Pereira** (la comuna y geolocalización se asignan automáticamente).
 3. Si la fecha de nacimiento corresponde a un **menor de 18 años**, el formulario desplegará obligatoriamente la sección de **Acudiente / Representante Legal** conforme a la Ley 1581 de 2012.
 4. Revisa el **Aviso de Privacidad y Términos de Uso** y marca la casilla de autorización.
-5. Al confirmar, el sistema emite tu usuario y **contraseña temporal**. En tu primer ingreso deberás definir una contraseña personal robusta (mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial).
+5. Al confirmar, el sistema emite tu usuario, tu **contraseña temporal** y tu **Código de Recuperación Personal** (con botones de Copiar y Descargar `.txt`). En tu primer ingreso deberás definir una contraseña personal robusta (mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial).
 
 ### 1.2 Consulta académica, inscripción y perfil (EST-02, EST-04, EST-05, EST-06)
 - **Mi Formación y Progreso**: consulta tus grupos activos, formador, salón físico, horarios, porcentaje de asistencia y evaluación cualitativa por cada indicador del programa.

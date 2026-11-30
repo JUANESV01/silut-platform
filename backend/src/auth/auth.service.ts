@@ -15,7 +15,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcryptjs';
 import { authenticator } from 'otplib';
 import * as QRCode from 'qrcode';
-import { createHash, randomInt, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import { Educador, Estudiante, Rol, Usuario } from '../database/entities';
 import { JwtPayload, RoleName } from '../common/enums';
 import { CacheService } from '../common/cache/cache.service';
@@ -29,7 +29,6 @@ import {
   CrearUsuarioDto,
   LoginDto,
   RestablecerClaveDto,
-  SolicitarRecuperacionDto,
 } from './auth.dto';
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -350,72 +349,6 @@ export class AuthService {
   }
 
   /**
-   * Recuperación de contraseña (R11 / autoservicio seguro).
-   * Genera un código criptográfico de 6 dígitos de un solo uso con expiración de 15 min,
-   * almacena únicamente su hash SHA-256 en caché y evita enumerar si el correo existe.
-   */
-  async solicitarRecuperacionClave(dto: SolicitarRecuperacionDto, ip: string) {
-    const correo = dto.correo.trim().toLowerCase();
-    const usuario = await this.usuarioRepo.findOne({ where: { correo, activo: true } });
-
-    const mensajeGenerico =
-      'Si el correo corresponde a una cuenta activa en SILUT, hemos enviado un código de verificación de 6 dígitos válido por 15 minutos.';
-
-    if (!usuario) {
-      this.eventEmitter.emit('auditoria.registrar', {
-        usuarioCorreo: correo,
-        accion: 'SOLICITUD_RECUPERACION_CLAVE',
-        entidad: 'Usuario',
-        detalle: 'Solicitud recibida para correo no registrado o inactivo',
-        ip,
-        exitoso: false,
-      });
-      return { message: mensajeGenerico };
-    }
-
-    const codigo = String(randomInt(100000, 999999));
-    const codigoHash = createHash('sha256').update(`${correo}:${codigo}`).digest('hex');
-
-    // Persistimos en PostgreSQL (stateless AD-8) y además en caché para respaldo
-    usuario.resetTokenHash = codigoHash;
-    usuario.resetTokenExpira = new Date(Date.now() + 15 * 60 * 1000);
-    usuario.resetTokenIntentos = 0;
-    await this.usuarioRepo.save(usuario);
-
-    await this.cacheService.set(
-      `pwd:reset:${correo}`,
-      { hash: codigoHash, usuarioId: usuario.id, intentos: 0 },
-      15 * 60,
-    );
-
-    this.eventEmitter.emit('usuario.recuperacion_clave', {
-      usuarioId: usuario.id,
-      correo: usuario.correo,
-      codigo,
-      expiracionMinutos: 15,
-    });
-
-    this.eventEmitter.emit('auditoria.registrar', {
-      usuarioId: usuario.id,
-      usuarioCorreo: usuario.correo,
-      accion: 'SOLICITUD_RECUPERACION_CLAVE',
-      entidad: 'Usuario',
-      entidadId: usuario.id,
-      detalle: 'Código de recuperación temporal generado y encolado',
-      ip,
-      exitoso: true,
-    });
-
-    const tieneSmtp = !!this.configService.get<string>('SMTP_HOST');
-    return {
-      message: mensajeGenerico,
-      // Si no hay servidor SMTP externo configurado (demo/Render sin SMTP), facilitamos el código
-      // para permitir validar el flujo de recuperación completo durante la sustentación.
-      ...(!tieneSmtp ? { codigoDemo: codigo } : {}),
-    };
-  }
-
-  /**
    * Restablecimiento de contraseña mediante Código de Recuperación Personal guardado
    * al crear la cuenta (sin dependencia de Gmail/SMTP).
    * Al completarse, rota automáticamente el código de recuperación por seguridad.
@@ -451,23 +384,12 @@ export class AuthService {
       );
     }
 
-    // 1. Verificar contra el Código de Recuperación Personal guardado (método principal sin correo)
     const hashPersonalIngresado = hashCodigoRecuperacion(correo, dto.codigo);
     const coincidePersonal =
       !!usuario.codigoRecuperacionHash &&
       hashPersonalIngresado === usuario.codigoRecuperacionHash;
 
-    // 2. Compatibilidad opcional con código temporal si alguien usó /recuperar-clave
-    const hashTemporalIngresado = createHash('sha256')
-      .update(`${correo}:${dto.codigo.trim()}`)
-      .digest('hex');
-    const coincideTemporal =
-      !!usuario.resetTokenHash &&
-      !!usuario.resetTokenExpira &&
-      usuario.resetTokenExpira.getTime() > Date.now() &&
-      hashTemporalIngresado === usuario.resetTokenHash;
-
-    if (!coincidePersonal && !coincideTemporal) {
+    if (!coincidePersonal) {
       usuario.resetTokenIntentos = (usuario.resetTokenIntentos || 0) + 1;
       await this.usuarioRepo.save(usuario);
       this.eventEmitter.emit('auditoria.registrar', {

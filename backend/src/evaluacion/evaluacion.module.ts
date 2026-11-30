@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   Educador,
   Evaluacion,
+  Grupo,
   IndicadorEvaluacion,
   Inscripcion,
 } from '../database/entities';
@@ -13,6 +14,7 @@ import { EvaluacionController } from './evaluacion.controller';
   imports: [
     TypeOrmModule.forFeature([
       Evaluacion,
+      Grupo,
       Inscripcion,
       IndicadorEvaluacion,
       Educador,

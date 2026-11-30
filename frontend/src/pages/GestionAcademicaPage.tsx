@@ -127,13 +127,20 @@ export const GestionAcademicaPage: React.FC = () => {
   };
 
   const descargarPlantilla = async () => {
-    const res = await apiClient.get('/migracion/plantilla', { responseType: 'blob' });
-    const url = window.URL.createObjectURL(new Blob([res.data]));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'plantilla-migracion-alcaldia-pereira.csv';
-    a.click();
-    window.URL.revokeObjectURL(url);
+    setError('');
+    try {
+      const res = await apiClient.get('/migracion/plantilla', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'plantilla-migracion-alcaldia-pereira.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'No se pudo descargar la plantilla CSV'));
+    }
   };
 
   const ejecutarMigracion = async (soloValidar: boolean) => {

@@ -10,7 +10,7 @@ Este guión de 10 minutos permite demostrar en vivo ante el docente **Guillermo 
 - Abre la URL desplegada en Render (`https://<tu-web>.onrender.com`).
 - Destaca la estética sobria en blancos con el logotipo corporativo **SILUT**, la **barra lateral izquierda desplegable** y los **7 programas oficiales** del Centro Cultural Lucy Tejada con cupos en vivo desde PostgreSQL.
 - Ingresa al apartado dedicado de **Términos y Privacidad** (`/terminos`) mostrando el cumplimiento de la **Ley 1581 de 2012** y la protección reforzada de menores.
-- Demuestra el flujo de **Recuperación de contraseña** (`/recuperar-clave`) y **Seguridad y Clave** (`/seguridad`).
+- Demuestra el flujo de **Recuperación de contraseña con Código Personal sin correo** (`/recuperar-clave`) y **Seguridad y Clave** (`/seguridad`, rotación de código + 2FA TOTP gratuito con QR).
 
 ### 2. Registro de Menor de Edad, Ley 1581 y Primer Acceso (2 min)
 - Ve a `/registro`, ingresa una fecha de nacimiento de menor de 18 años (ej. `2013-05-10`) y muestra cómo aparecen automáticamente los campos obligatorios de **Acudiente / Representante Legal** (ATAM S5 / Sec. 2.6).

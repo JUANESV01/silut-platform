@@ -85,11 +85,14 @@ export class AsistenciaService {
   async crearOObtenerSesion(dto: CrearSesionDto, user: RequestUser) {
     await this.verificarAccesoGrupo(dto.grupoId, user);
 
-    // Regla de dominio: no se permite registrar sesiones futuras
-    const fechaClase = new Date(`${dto.fecha}T00:00:00`);
-    const hoy = new Date();
-    hoy.setHours(23, 59, 59, 999);
-    if (fechaClase.getTime() > hoy.getTime()) {
+    // Regla de dominio: no se permite registrar sesiones futuras (comparado en hora de Colombia UTC-5)
+    const hoyColombia = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    if (dto.fecha > hoyColombia) {
       throw new UnprocessableEntityException(
         'No se puede registrar asistencia para una fecha futura.',
       );

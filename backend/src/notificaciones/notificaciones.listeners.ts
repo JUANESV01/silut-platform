@@ -49,35 +49,6 @@ export interface EvaluacionRegistradaEvent {
   concepto: string;
 }
 
-export interface RecuperacionClaveEvent {
-  usuarioId: string;
-  correo: string;
-  codigo: string;
-  expiracionMinutos: number;
-}
-
-@Injectable()
-export class NotifRecuperacionClaveListener {
-  constructor(private readonly notificacionesService: NotificacionesService) {}
-
-  @OnEvent('usuario.recuperacion_clave')
-  async manejar(e: RecuperacionClaveEvent) {
-    await this.notificacionesService.encolar({
-      usuarioId: e.usuarioId,
-      tipo: 'RECUPERACION_CLAVE',
-      destinatarioCorreo: e.correo,
-      asunto: 'SILUT · Código de recuperación de contraseña',
-      mensaje:
-        `Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en SILUT (Centro Cultural Lucy Tejada).\n\n` +
-        `Código de verificación: ${e.codigo}\n` +
-        `Vigencia: ${e.expiracionMinutos} minutos (de un solo uso).\n\n` +
-        `Si no realizaste esta solicitud, puedes ignorar este mensaje de forma segura.\n\n` +
-        `SILUT · Centro Cultural Lucy Tejada — Pereira`,
-      prioridad: 1,
-    });
-  }
-}
-
 /**
  * Patrón Observer (Entrega 2, Figura 6 y Sec. 5.1).
  * Los módulos de negocio emiten eventos de dominio sin acoplarse al envío de correos.
@@ -122,7 +93,7 @@ export class NotifMatriculaListener {
         `Tu inscripción al programa "${e.programaNombre}" (Grupo: ${e.grupoNombre}) ha sido confirmada.\n` +
         `Formador asignado: ${e.educadorNombre}\n` +
         `Salón: ${e.salonNombre}\n\n` +
-        `Puedes consultar tus horarios y progreso académico en cualquier momento desde la plataforma GEA.`,
+        `Puedes consultar tus horarios y progreso académico en cualquier momento desde la plataforma SILUT.`,
       prioridad: 2,
     });
   }
@@ -189,7 +160,7 @@ export class NotifEvaluacionListener {
         `Tu educador ha registrado una nueva valoración cualitativa en ${e.programaNombre}.\n` +
         `Indicador: ${e.indicadorNombre}\n` +
         `Concepto: ${e.concepto}\n\n` +
-        `Ingresa a la plataforma GEA para revisar las observaciones formativas.`,
+        `Ingresa a la plataforma SILUT para revisar las observaciones formativas.`,
       prioridad: 4,
     });
   }

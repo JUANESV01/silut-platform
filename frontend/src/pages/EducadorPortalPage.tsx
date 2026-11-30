@@ -6,14 +6,20 @@ import { ConceptoBadge } from '../components/ui/Badges';
 
 type TabEdu = 'asistencia' | 'reporte' | 'evaluacion';
 
+function fechaLocalHoy(): string {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export const EducadorPortalPage: React.FC = () => {
   const [grupos, setGrupos] = useState<any[]>([]);
   const [grupoId, setGrupoId] = useState<string>('');
   const [tab, setTab] = useState<TabEdu>('asistencia');
   const [sesiones, setSesiones] = useState<any[]>([]);
-  const [fechaSesion, setFechaSesion] = useState<string>(
-    new Date().toISOString().slice(0, 10),
-  );
+  const [fechaSesion, setFechaSesion] = useState<string>(fechaLocalHoy);
   const [temaSesion, setTemaSesion] = useState('Práctica formativa semanal');
   const [sesionActiva, setSesionActiva] = useState<any>(null);
   const [marcas, setMarcas] = useState<Record<string, EstadoAsistencia>>({});
@@ -78,6 +84,7 @@ export const EducadorPortalPage: React.FC = () => {
 
   useEffect(() => {
     if (grupoId) {
+      setEvalForm((prev) => ({ ...prev, inscripcionId: '', indicadorId: '' }));
       cargarDatosGrupo(grupoId);
     }
   }, [grupoId, cargarDatosGrupo]);
@@ -150,6 +157,17 @@ export const EducadorPortalPage: React.FC = () => {
 
   if (cargando) {
     return <div className="py-12 text-center text-sm text-gray-500">Cargando grupos asignados...</div>;
+  }
+
+  if (grupos.length === 0) {
+    return (
+      <div className="silut-card p-10 text-center space-y-2">
+        <h1 className="text-lg font-semibold text-gray-900">Sin grupos activos asignados</h1>
+        <p className="text-xs text-gray-500">
+          Actualmente no hay grupos activos disponibles para gestionar asistencia o evaluaciones.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -243,7 +261,7 @@ export const EducadorPortalPage: React.FC = () => {
                   id="ses-fecha"
                   type="date"
                   required
-                  max={new Date().toISOString().slice(0, 10)}
+                  max={fechaLocalHoy()}
                   value={fechaSesion}
                   onChange={(e) => setFechaSesion(e.target.value)}
                   className="silut-input"

@@ -23,10 +23,9 @@ Esta guía explica paso a paso cómo publicar **SILUT** completo (Base de datos 
 1. Ingresa a [https://dashboard.render.com](https://dashboard.render.com) e inicia sesión con tu cuenta de GitHub.
 2. Haz clic en **New +** → **Blueprint**.
 3. Selecciona tu repositorio de GitHub.
-4. Render detectará automáticamente el archivo `render.yaml`, que aprovisiona los 3 recursos:
-   - **`silut-lucytejada-db`**: Base de datos gestionada **PostgreSQL** (`plan: free`).
-   - **`silut-lucytejada-api`**: Servicio web **Node.js (NestJS)** con healthcheck en `/api/v1/health`, SSL habilitado contra PostgreSQL y carga automática de datos semilla (`AUTO_SEED=true`).
-   - **`silut-lucytejada-web`**: Sitio estático **React + Vite** con regla de reescritura SPA (`/* → /index.html`) y enlace automático a `VITE_API_URL`.
+4. Render detectará automáticamente el archivo `render.yaml`, que aprovisiona ambos servicios conectados a **Neon PostgreSQL**:
+   - **`silut-lucytejada-api`**: Servicio web **Node.js (NestJS)** con build `npm install --include=dev && npm run build`, healthcheck en `/api/v1/health`, SSL habilitado contra Neon PostgreSQL (`DATABASE_URL`) y carga automática de datos semilla (`AUTO_SEED=true`).
+   - **`silut-lucytejada-web`**: Sitio estático **React + Vite** con build `npm install --include=dev && npm run build`, publish directory `dist`, regla de reescritura SPA (`/* → /index.html`) y variable `VITE_API_URL` apuntando a la API.
 5. Cuando Render solicite el valor de `CORS_ORIGIN`, puedes colocar inicialmente `*` o dejarlo en blanco (el backend ya acepta dominios `*.onrender.com` de forma segura) y luego, tras el despliegue, fijar la URL exacta del frontend (ej. `https://gea-lucytejada-web.onrender.com`).
 6. Haz clic en **Apply** y espera 3–5 minutos mientras compilan ambos servicios.
 

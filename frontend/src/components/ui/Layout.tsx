@@ -113,9 +113,9 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     },
     {
       to: '/educador',
-      label: 'Portal Educador',
+      label: tieneRol('EDUCADOR') ? 'Portal Educador' : 'Asistencia y Evaluaciones',
       icon: <ClipboardCheck className="w-[18px] h-[18px] shrink-0" />,
-      show: tieneRol('EDUCADOR'),
+      show: tieneRol('EDUCADOR', 'ADMINISTRATIVO', 'ADMINISTRADOR'),
     },
     {
       to: '/dashboards',
@@ -274,7 +274,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           {usuario && (
             <div
               className={`flex items-center gap-2.5 p-2 rounded-lg bg-gray-50/90 border border-gray-100 ${
-                collapsed && !mobileOpen ? 'justify-center' : ''
+                collapsed && !mobileOpen ? 'flex-col justify-center' : ''
               }`}
             >
               <span className="w-8 h-8 rounded-lg bg-brand-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
@@ -290,17 +290,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                   </p>
                 </div>
               )}
-              {!(collapsed && !mobileOpen) && (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  title="Cerrar sesión"
-                  aria-label="Cerrar sesión"
-                  className="p-1.5 rounded-md text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                className="p-1.5 rounded-md text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           )}
 

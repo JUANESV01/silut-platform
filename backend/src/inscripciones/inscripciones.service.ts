@@ -179,9 +179,9 @@ export class InscripcionesService {
   /**
    * Directorio de matriculados con filtros avanzados (ADM-02 y ADM-03).
    */
-  async listarMatriculados(filtros: FiltrosMatriculados) {
+  async listarMatriculados(filtros: FiltrosMatriculados, maxLimit = 200) {
     const page = Math.max(1, Number(filtros.page) || 1);
-    const limit = Math.min(200, Math.max(1, Number(filtros.limit) || 20));
+    const limit = Math.min(maxLimit, Math.max(1, Number(filtros.limit) || 20));
 
     const qb = this.inscripcionRepo
       .createQueryBuilder('i')

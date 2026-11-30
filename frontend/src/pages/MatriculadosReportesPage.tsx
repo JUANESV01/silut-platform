@@ -83,6 +83,10 @@ export const MatriculadosReportesPage: React.FC = () => {
         intentos++;
       }
 
+      if (estado !== 'COMPLETADO') {
+        throw new Error('El reporte tardó demasiado en generarse. Intenta nuevamente.');
+      }
+
       const fileRes = await apiClient.get(`/reportes/${job.id}/descargar`, {
         responseType: 'blob',
       });

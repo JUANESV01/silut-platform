@@ -15,7 +15,7 @@ import {
   Programa,
   Salon,
 } from '../database/entities';
-import { EstadoInscripcion } from '../common/enums';
+import { EstadoInscripcion, RequestUser, RoleName } from '../common/enums';
 import { CacheService } from '../common/cache/cache.service';
 import {
   ActualizarHorarioGrupoDto,
@@ -269,6 +269,27 @@ export class ProgramasService {
     });
     if (!grupo) throw new NotFoundException('Grupo no encontrado');
 
+    // Validar conflicto de horario contra otros grupos activos en el mismo periodo
+    const gruposMismoPeriodo = await this.grupoRepo.find({
+      where: { periodo: grupo.periodo, activo: true },
+      relations: ['horarios'],
+    });
+    for (const g of gruposMismoPeriodo) {
+      if (g.id === grupoId) continue;
+      if (g.salonId === grupo.salonId || g.educadorId === grupo.educadorId) {
+        for (const hExistente of g.horarios || []) {
+          for (const hNuevo of dto.horarios || []) {
+            if (horariosSeCruzan(hNuevo, hExistente)) {
+              const recurso = g.salonId === grupo.salonId ? 'salón' : 'educador';
+              throw new ConflictException(
+                `Conflicto de horario: el ${recurso} ya está asignado al grupo "${g.nombre}" el día ${hExistente.diaSemana} (${hExistente.horaInicio}-${hExistente.horaFin}).`,
+              );
+            }
+          }
+        }
+      }
+    }
+
     await this.horarioRepo.delete({ grupoId });
     const nuevos = await this.horarioRepo.save(
       dto.horarios.map((h) =>
@@ -310,14 +331,20 @@ export class ProgramasService {
     return { ...grupo, horarios: nuevos };
   }
 
-  async listarGruposDelEducador(usuarioId: string) {
+  async listarGruposDelEducador(userOrId: RequestUser | string) {
+    const usuarioId = typeof userOrId === 'string' ? userOrId : userOrId.id;
+    const roles = typeof userOrId === 'string' ? [] : userOrId.roles || [];
+    const esAdmin =
+      roles.includes(RoleName.ADMINISTRADOR) ||
+      roles.includes(RoleName.ADMINISTRATIVO);
+
     const educador = await this.educadorRepo.findOne({ where: { usuarioId } });
-    if (!educador) {
+    if (!educador && !esAdmin) {
       return [];
     }
 
     const grupos = await this.grupoRepo.find({
-      where: { educadorId: educador.id },
+      where: educador ? { educadorId: educador.id } : { activo: true },
       relations: [
         'programa',
         'programa.indicadores',

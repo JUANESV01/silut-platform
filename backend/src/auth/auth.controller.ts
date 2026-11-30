@@ -15,7 +15,6 @@ import {
   CambiarClaveDto,
   LoginDto,
   RestablecerClaveDto,
-  SolicitarRecuperacionDto,
   VerificarMfaDto,
 } from './auth.dto';
 import {
@@ -82,21 +81,9 @@ export class AuthController {
   }
 
   @Public()
-  @Post('recuperar-clave')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Solicitar código seguro de recuperación de contraseña (15 min)' })
-  recuperarClave(@Body() dto: SolicitarRecuperacionDto, @Req() req: Request) {
-    const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req.ip ||
-      'unknown';
-    return this.authService.solicitarRecuperacionClave(dto, ip);
-  }
-
-  @Public()
   @Post('restablecer-clave')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Restablecer contraseña mediante código de recuperación de un solo uso' })
+  @ApiOperation({ summary: 'Restablecer contraseña mediante Código de Recuperación Personal (sin SMTP)' })
   restablecerClave(@Body() dto: RestablecerClaveDto, @Req() req: Request) {
     const ip =
       (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||

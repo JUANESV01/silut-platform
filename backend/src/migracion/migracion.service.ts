@@ -11,6 +11,10 @@ import {
   generarClaveTemporal,
 } from '../estudiantes/estudiantes.service';
 import { CacheService } from '../common/cache/cache.service';
+import {
+  generarCodigoRecuperacion,
+  hashCodigoRecuperacion,
+} from '../common/security/recovery-code.util';
 
 export interface FilaMigracionAlcaldia {
   fila: number;
@@ -212,6 +216,7 @@ export class MigracionService {
       if (!validMap.has(f.fila)) continue;
 
       const claveTemp = generarClaveTemporal();
+      const codigoRec = generarCodigoRecuperacion();
       const hashClave = await bcrypt.hash(claveTemp, 10);
 
       const usuario = await this.usuarioRepo.save(
@@ -219,6 +224,7 @@ export class MigracionService {
           correo: f.correo,
           hashClave,
           debeCambiarClave: true,
+          codigoRecuperacionHash: hashCodigoRecuperacion(f.correo, codigoRec),
           activo: true,
           roles: [rolEstudiante],
         }),

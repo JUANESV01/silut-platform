@@ -10,10 +10,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   Educador,
   Evaluacion,
+  Grupo,
   IndicadorEvaluacion,
   Inscripcion,
 } from '../database/entities';
-import { RequestUser, RoleName } from '../common/enums';
+import { EstadoInscripcion, RequestUser, RoleName } from '../common/enums';
 import { CacheService } from '../common/cache/cache.service';
 import { RegistrarEvaluacionDto } from './evaluacion.dto';
 
@@ -22,6 +23,8 @@ export class EvaluacionService {
   constructor(
     @InjectRepository(Evaluacion)
     private readonly evaluacionRepo: Repository<Evaluacion>,
+    @InjectRepository(Grupo)
+    private readonly grupoRepo: Repository<Grupo>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
     @InjectRepository(IndicadorEvaluacion)
@@ -104,23 +107,26 @@ export class EvaluacionService {
   }
 
   async listarPorGrupo(grupoId: string, user: RequestUser) {
+    const grupo = await this.grupoRepo.findOne({ where: { id: grupoId } });
+    if (!grupo) throw new NotFoundException('Grupo no encontrado');
+
     const esAdmin =
       user.roles.includes(RoleName.ADMINISTRADOR) ||
       user.roles.includes(RoleName.ADMINISTRATIVO);
 
-    const inscripciones = await this.inscripcionRepo.find({
-      where: { grupoId },
-      relations: ['grupo', 'estudiante', 'evaluaciones', 'evaluaciones.indicador'],
-    });
-
-    if (!esAdmin && inscripciones.length > 0) {
+    if (!esAdmin) {
       const educador = await this.educadorRepo.findOne({
         where: { usuarioId: user.id },
       });
-      if (!educador || inscripciones[0].grupo.educadorId !== educador.id) {
+      if (!educador || grupo.educadorId !== educador.id) {
         throw new ForbiddenException('No tiene permiso sobre este grupo');
       }
     }
+
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { grupoId, estado: EstadoInscripcion.ACTIVA },
+      relations: ['grupo', 'estudiante', 'evaluaciones', 'evaluaciones.indicador'],
+    });
 
     return inscripciones.map((i) => ({
       inscripcionId: i.id,

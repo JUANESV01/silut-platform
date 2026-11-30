@@ -96,11 +96,14 @@ export class ReportFacade {
 
     try {
       job.estado = 'PROCESANDO';
-      const data = await this.inscripcionesService.listarMatriculados({
-        ...filtros,
-        page: 1,
-        limit: 5000,
-      });
+      const data = await this.inscripcionesService.listarMatriculados(
+        {
+          ...filtros,
+          page: 1,
+          limit: 5000,
+        },
+        5000,
+      );
 
       const estrategia = this.exportadorFactory.obtener(job.formato);
       const resultado = await estrategia.exportar(
@@ -156,11 +159,14 @@ export class ReportFacade {
     formato: FormatoExportacion,
     filtros: FiltrosMatriculados,
   ): Promise<{ nombreArchivo: string; resultado: ResultadoExportacion }> {
-    const data = await this.inscripcionesService.listarMatriculados({
-      ...filtros,
-      page: 1,
-      limit: 5000,
-    });
+    const data = await this.inscripcionesService.listarMatriculados(
+      {
+        ...filtros,
+        page: 1,
+        limit: 5000,
+      },
+      5000,
+    );
     const estrategia = this.exportadorFactory.obtener(formato);
     const resultado = await estrategia.exportar(
       'Reporte Consolidado de Estudiantes Matriculados',

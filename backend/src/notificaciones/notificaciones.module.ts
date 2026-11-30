@@ -9,7 +9,6 @@ import {
   NotifEvaluacionListener,
   NotifHorarioListener,
   NotifMatriculaListener,
-  NotifRecuperacionClaveListener,
 } from './notificaciones.listeners';
 import { NotificacionesController } from './notificaciones.controller';
 
@@ -19,7 +18,6 @@ import { NotificacionesController } from './notificaciones.controller';
     { provide: MAIL_ADAPTER, useClass: SmtpMailAdapter },
     NotificacionesService,
     NotifCredencialesListener,
-    NotifRecuperacionClaveListener,
     NotifMatriculaListener,
     NotifAsistenciaListener,
     NotifHorarioListener,

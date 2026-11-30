@@ -20,9 +20,9 @@ export class GruposController {
 
   @Get('mis-grupos')
   @Roles(RoleName.EDUCADOR, RoleName.ADMINISTRATIVO, RoleName.ADMINISTRADOR)
-  @ApiOperation({ summary: 'Consultar grupos asignados al educador y sus estudiantes (EDU-02)' })
+  @ApiOperation({ summary: 'Consultar grupos asignados al educador (o todos los activos para admin) y sus estudiantes (EDU-02)' })
   misGrupos(@Req() req: any) {
-    return this.programasService.listarGruposDelEducador(req.user.id);
+    return this.programasService.listarGruposDelEducador(req.user);
   }
 
   @Post()
