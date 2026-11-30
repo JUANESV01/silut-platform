@@ -23,7 +23,7 @@ import {
 @ApiTags('Estudiantes')
 @Controller('estudiantes')
 export class EstudiantesController {
-  constructor(private readonly estudiantesService: EstudiantesService) {}
+  constructor(private readonly estudiantesService: EstudiantesService) { }
 
   @Public()
   @Get('catalogos/ubicacion')
