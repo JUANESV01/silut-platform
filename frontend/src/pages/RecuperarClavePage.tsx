@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
+import { RecoveryCodeBox } from '../components/ui/RecoveryCodeBox';
 
 export const RecuperarClavePage: React.FC = () => {
-  const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [correo, setCorreo] = useState('');
   const [codigo, setCodigo] = useState('');
   const [claveNueva, setClaveNueva] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [mostrarClave, setMostrarClave] = useState(false);
-  const [codigoDemo, setCodigoDemo] = useState<string | null>(null);
+  const [nuevoCodigo, setNuevoCodigo] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -23,22 +23,6 @@ export const RecuperarClavePage: React.FC = () => {
     { label: 'Un carácter especial', ok: /[@$!%*?&.#_\-+]/.test(claveNueva) },
   ];
 
-  const solicitarCodigo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setCargando(true);
-    try {
-      const { data } = await apiClient.post('/auth/recuperar-clave', { correo });
-      setMensaje(data.message);
-      setCodigoDemo(data.codigoDemo || null);
-      setPaso(2);
-    } catch (err) {
-      setError(extractErrorMessage(err, 'No se pudo procesar la solicitud'));
-    } finally {
-      setCargando(false);
-    }
-  };
-
   const restablecer = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -49,12 +33,12 @@ export const RecuperarClavePage: React.FC = () => {
     setCargando(true);
     try {
       const { data } = await apiClient.post('/auth/restablecer-clave', {
-        correo,
-        codigo,
+        correo: correo.trim(),
+        codigo: codigo.trim().toUpperCase(),
         claveNueva,
       });
       setMensaje(data.message);
-      setPaso(3);
+      setNuevoCodigo(data.nuevoCodigoRecuperacion || null);
     } catch (err) {
       setError(extractErrorMessage(err, 'No se pudo restablecer la contraseña'));
     } finally {
@@ -66,12 +50,13 @@ export const RecuperarClavePage: React.FC = () => {
     <div className="flex-1 flex items-center justify-center px-6 py-12 bg-[#F6F7F9]">
       <div className="w-full max-w-md silut-card p-8 space-y-6">
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-brand-gold uppercase tracking-wider">
-            Paso {paso} de 3
+          <p className="text-xs font-semibold text-brand-gold uppercase tracking-wider inline-flex items-center gap-1.5">
+            <KeyRound className="w-3.5 h-3.5" /> Recuperación directa sin correo
           </p>
-          <h1 className="text-xl font-bold text-gray-900">Recuperar contraseña</h1>
-          <p className="text-xs text-gray-500">
-            Restablece tu acceso de forma segura mediante un código temporal de un solo uso.
+          <h1 className="text-xl font-bold text-gray-900">Restablecer contraseña</h1>
+          <p className="text-xs text-gray-500 leading-relaxed">
+            Ingresa tu correo registrado y el código de recuperación personal que guardaste al crear
+            tu cuenta.
           </p>
         </div>
 
@@ -81,8 +66,8 @@ export const RecuperarClavePage: React.FC = () => {
           </div>
         )}
 
-        {paso === 1 && (
-          <form onSubmit={solicitarCodigo} className="space-y-4">
+        {!nuevoCodigo ? (
+          <form onSubmit={restablecer} className="space-y-4">
             <div>
               <label htmlFor="rec-correo" className="silut-label">
                 Correo electrónico registrado
@@ -97,39 +82,19 @@ export const RecuperarClavePage: React.FC = () => {
                 className="silut-input h-11"
               />
             </div>
-            <button type="submit" disabled={cargando} className="silut-btn-primary w-full h-11">
-              {cargando ? 'Generando código...' : 'Enviar código de verificación'}
-            </button>
-          </form>
-        )}
-
-        {paso === 2 && (
-          <form onSubmit={restablecer} className="space-y-4">
-            <div role="status" className="rounded-lg bg-brand-navy-soft border border-brand-navy/10 p-3.5 text-xs text-gray-700 space-y-1.5">
-              <p>{mensaje}</p>
-              {codigoDemo && (
-                <p className="font-semibold text-brand-navy pt-1">
-                  Código temporal (modo prueba sin SMTP):{' '}
-                  <span className="font-mono bg-white px-2 py-0.5 rounded border border-gray-200">
-                    {codigoDemo}
-                  </span>
-                </p>
-              )}
-            </div>
 
             <div>
               <label htmlFor="rec-codigo" className="silut-label">
-                Código de 6 dígitos
+                Código de recuperación personal
               </label>
               <input
                 id="rec-codigo"
                 required
-                maxLength={6}
-                inputMode="numeric"
                 value={codigo}
-                onChange={(e) => setCodigo(e.target.value)}
-                placeholder="000000"
-                className="silut-input h-11 text-center font-mono text-base tracking-[0.25em]"
+                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+                placeholder="SILUT-XXXX-XXXX-XXXX"
+                autoComplete="off"
+                className="silut-input h-11 font-mono text-sm tracking-wider uppercase"
               />
             </div>
 
@@ -189,12 +154,21 @@ export const RecuperarClavePage: React.FC = () => {
               {cargando ? 'Restableciendo...' : 'Restablecer contraseña'}
             </button>
           </form>
-        )}
+        ) : (
+          <div className="space-y-4">
+            <div className="text-center space-y-2">
+              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+              <p className="text-sm font-semibold text-gray-900">Contraseña actualizada</p>
+              <p className="text-xs text-gray-600">{mensaje}</p>
+            </div>
 
-        {paso === 3 && (
-          <div className="text-center space-y-4 py-2">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-            <p className="text-sm text-gray-700">{mensaje}</p>
+            <RecoveryCodeBox
+              codigo={nuevoCodigo}
+              correo={correo}
+              titulo="Tu nuevo código de recuperación"
+              descripcion="El código anterior fue invalidado automáticamente. Copia o descarga este nuevo código antes de continuar."
+            />
+
             <Link to="/login" className="silut-btn-primary w-full h-11">
               Ir a Iniciar Sesión
             </Link>

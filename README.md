@@ -51,7 +51,7 @@ silut/
 | **EDU-01 a EDU-05** | Grupos asignados al educador, registro de asistencia en lote (bloquea fechas futuras y grupos ajenos), reporte consolidado con alerta por ≥ 3 faltas consecutivas y evaluación cualitativa por indicador. |
 | **ADM-01 a ADM-04** | Gestión de usuarios y roles, directorio con filtros avanzados (programa, grupo, barrio, comuna, ciudad, género, estado) y exportación asíncrona (`POST /reportes` -> `202`) mediante **ReportFacade + Strategy/Factory** en **XLSX, PDF y CSV**. |
 | **ADM-05 (6 Dashboards)** | **Matrícula**, **Geográfico (Mapa interactivo Leaflet de Pereira)**, **Asistencia**, **Evaluaciones**, **Programas** y **Deserción** (comparativa 2026-2 vs 2026-1), servidos con **Proxy de caché** e invalidación por evento. |
-| **Seguridad (S1–S5)** | Guard global de denegar por defecto (RK-1), RBAC (`@Roles`), verificación de propiedad (403 + auditoría en S1), bloqueo tras 5 intentos fallidos en 15 min (S2), hash `bcryptjs` (cost 12), **recuperación segura de contraseña** (`/recuperar-clave`), **cambio voluntario y obligatorio de clave** (`/seguridad`), **2FA TOTP (QR)**, Helmet, rate limiting y **logs sanitizados** (`secure-logger.ts`). |
+| **Seguridad (S1–S5)** | Guard global de denegar por defecto (RK-1), RBAC (`@Roles`), verificación de propiedad (403 + auditoría en S1), bloqueo tras 5 intentos fallidos en 15 min (S2), hash `bcryptjs` (cost 12), **recuperación directa mediante Código de Recuperación Personal guardado al crear la cuenta (`SILUT-XXXX-XXXX-XXXX`, hash SHA-256 + rotación automática tras cada uso, sin depender de SMTP/Gmail)** en `/recuperar-clave`, **cambio voluntario y obligatorio de clave** (`/seguridad`), **2FA TOTP gratuito con QR (Google Authenticator / Authy)**, Helmet, rate limiting y **logs sanitizados** (`secure-logger.ts`). |
 | **UX, Marca y Legal** | Estética sobria en tema claro (blancos + colores corporativos del logotipo oficial **SILUT**: Azul Zafiro `#1B365D` y Dorado Cultural `#B47B2B`), **barra lateral izquierda desplegable**, carga rápida con *code-splitting* (`React.lazy`) y página dedicada de **Términos, Condiciones y Privacidad** (`/terminos`, Ley 1581/2012). |
 | **Modificabilidad (M1)** | Creación de nuevos programas, indicadores cualitativos, salones y grupos desde la interfaz sin tocar código. |
 | **Migración Alcaldía (R05)** | Descarga de plantilla CSV, validación previa (*dry-run*) con cálculo de tasa de rechazo y alerta si supera el 2%, e importación en lote. |
@@ -62,15 +62,15 @@ silut/
 
 Al iniciar el backend con `AUTO_SEED=true` sobre una base de datos vacía, se cargan automáticamente los **7 programas oficiales** del Centro Cultural Lucy Tejada, 7 salones, 7 educadores, 35 estudiantes distribuidos por barrios/comunas de Pereira (incluyendo menores con acudientes), 11 grupos (2026-2 y 2026-1), sesiones de asistencia y evaluaciones cualitativas:
 
-| Rol | Correo | Contraseña inicial | Primer acceso |
-|---|---|---|---|
-| **Juan Villegas (Admin + Administrativo)** | `juan.villegas@lucytejada.pereira.gov.co` | `Silut2026*` | Cambio obligatorio |
-| **Miguel Florián (Admin + Administrativo)** | `miguel.florian@lucytejada.pereira.gov.co` | `Silut2026*` | Cambio obligatorio |
-| **Nicolás Botero (Admin + Administrativo)** | `nicolas.botero@lucytejada.pereira.gov.co` | `Silut2026*` | Cambio obligatorio |
-| **Administrador General** | `admin@lucytejada.pereira.gov.co` | `Admin2026*` | Directo |
-| **Personal Administrativo / Dirección** | `coordinacion@lucytejada.pereira.gov.co` | `Coord2026*` | Directo |
-| **Educador (Danza)** | `educador@lucytejada.pereira.gov.co` | `Educador2026*` | Directo |
-| **Estudiante** | `estudiante@lucytejada.pereira.gov.co` | `Estudiante2026*` | Directo |
+| Rol | Correo | Contraseña inicial | Código de recuperación inicial | Primer acceso |
+|---|---|---|---|---|
+| **Juan Villegas (Admin + Administrativo)** | `juan.villegas@lucytejada.pereira.gov.co` | `Silut2026*` | `SILUT-JUAN-2026-REC1` | Cambio obligatorio |
+| **Miguel Florián (Admin + Administrativo)** | `miguel.florian@lucytejada.pereira.gov.co` | `Silut2026*` | `SILUT-MIGU-2026-REC2` | Cambio obligatorio |
+| **Nicolás Botero (Admin + Administrativo)** | `nicolas.botero@lucytejada.pereira.gov.co` | `Silut2026*` | `SILUT-NICO-2026-REC3` | Cambio obligatorio |
+| **Administrador General** | `admin@lucytejada.pereira.gov.co` | `Admin2026*` | `SILUT-ADMN-2026-REC0` | Directo |
+| **Personal Administrativo / Dirección** | `coordinacion@lucytejada.pereira.gov.co` | `Coord2026*` | `SILUT-COOR-2026-REC4` | Directo |
+| **Educador (Danza)** | `educador@lucytejada.pereira.gov.co` | `Educador2026*` | `SILUT-EDUC-2026-REC5` | Directo |
+| **Estudiante** | `estudiante@lucytejada.pereira.gov.co` | `Estudiante2026*` | `SILUT-ESTU-2026-REC6` | Directo |
 
 ---
 

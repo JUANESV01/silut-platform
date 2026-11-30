@@ -4,6 +4,7 @@ import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { BarrioPereira } from '../types';
 import { LegalModal } from '../components/ui/LegalModal';
+import { RecoveryCodeBox } from '../components/ui/RecoveryCodeBox';
 
 function calcularEdadCliente(fecha: string): number | null {
   if (!fecha) return null;
@@ -47,6 +48,7 @@ export const RegistroEstudiantePage: React.FC = () => {
   const [resultado, setResultado] = useState<{
     correo: string;
     claveTemporalDemo: string;
+    codigoRecuperacion?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -83,6 +85,7 @@ export const RegistroEstudiantePage: React.FC = () => {
       setResultado({
         correo: data.usuario.correo,
         claveTemporalDemo: data.claveTemporalDemo,
+        codigoRecuperacion: data.codigoRecuperacion,
       });
     } catch (err) {
       setError(extractErrorMessage(err, 'No se pudo completar el registro'));
@@ -120,6 +123,13 @@ export const RegistroEstudiantePage: React.FC = () => {
               </span>
             </div>
           </div>
+
+          {resultado.codigoRecuperacion && (
+            <RecoveryCodeBox
+              codigo={resultado.codigoRecuperacion}
+              correo={resultado.correo}
+            />
+          )}
 
           <div className="flex items-center justify-end gap-2.5 pt-2">
             <Link to="/" className="silut-btn-secondary">

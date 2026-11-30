@@ -121,7 +121,22 @@ export class AuthController {
       message: result.message,
       accessToken: result.accessToken,
       usuario: result.usuario,
+      ...(result.codigoRecuperacion ? { codigoRecuperacion: result.codigoRecuperacion } : {}),
     };
+  }
+
+  @ApiBearerAuth()
+  @Post('codigo-recuperacion/regenerar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Generar o rotar código de recuperación personal (sin dependencia de correo SMTP)',
+  })
+  regenerarCodigoRecuperacion(@Req() req: any) {
+    const ip =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.ip ||
+      'unknown';
+    return this.authService.regenerarCodigoRecuperacion(req.user.id, ip);
   }
 
   @ApiBearerAuth()

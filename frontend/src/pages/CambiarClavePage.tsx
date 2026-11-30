@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Check, CheckCircle2 } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { RecoveryCodeBox } from '../components/ui/RecoveryCodeBox';
 
 export const CambiarClavePage: React.FC = () => {
   const { actualizarSesion, usuario } = useAuth();
@@ -13,6 +14,8 @@ export const CambiarClavePage: React.FC = () => {
   const [confirmacion, setConfirmacion] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [codigoEmitido, setCodigoEmitido] = useState<string | null>(null);
+  const [rutaDestino, setRutaDestino] = useState('/estudiante');
 
   const reglas = [
     { label: 'Mínimo 8 caracteres', ok: claveNueva.length >= 8 },
@@ -36,16 +39,52 @@ export const CambiarClavePage: React.FC = () => {
         claveNueva,
       });
       actualizarSesion(data.accessToken, data.usuario);
-      if (data.usuario.roles.includes('ADMINISTRADOR')) navigate('/admin');
-      else if (data.usuario.roles.includes('ADMINISTRATIVO')) navigate('/dashboards');
-      else if (data.usuario.roles.includes('EDUCADOR')) navigate('/educador');
-      else navigate('/estudiante');
+      const destino = data.usuario.roles.includes('ADMINISTRADOR')
+        ? '/admin'
+        : data.usuario.roles.includes('ADMINISTRATIVO')
+          ? '/dashboards'
+          : data.usuario.roles.includes('EDUCADOR')
+            ? '/educador'
+            : '/estudiante';
+
+      if (data.codigoRecuperacion) {
+        setRutaDestino(destino);
+        setCodigoEmitido(data.codigoRecuperacion);
+      } else {
+        navigate(destino);
+      }
     } catch (err) {
       setError(extractErrorMessage(err, 'No se pudo actualizar la contraseña'));
     } finally {
       setGuardando(false);
     }
   };
+
+  if (codigoEmitido) {
+    return (
+      <div className="flex-1 flex items-center justify-center px-6 py-12 bg-[#F6F7F9]">
+        <div className="w-full max-w-md silut-card p-8 space-y-5">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-7 h-7 text-emerald-600 shrink-0" />
+            <div>
+              <h1 className="text-lg font-bold text-gray-900">Contraseña personal guardada</h1>
+              <p className="text-xs text-gray-500">Guarda tu código de recuperación antes de ingresar</p>
+            </div>
+          </div>
+
+          <RecoveryCodeBox codigo={codigoEmitido} correo={usuario?.correo} />
+
+          <button
+            type="button"
+            onClick={() => navigate(rutaDestino)}
+            className="silut-btn-primary w-full h-11"
+          >
+            Ya guardé mi código · Continuar
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 flex items-center justify-center px-6 py-12 bg-[#F6F7F9]">

@@ -29,6 +29,10 @@ import {
   RegistrarEstudianteDto,
 } from './estudiantes.dto';
 import { CacheService } from '../common/cache/cache.service';
+import {
+  generarCodigoRecuperacion,
+  hashCodigoRecuperacion,
+} from '../common/security/recovery-code.util';
 
 export function calcularEdad(fechaNacimiento: string): number {
   const dob = new Date(fechaNacimiento);
@@ -109,6 +113,7 @@ export class EstudiantesService {
     }
 
     const claveTemporal = generarClaveTemporal();
+    const codigoRecuperacion = generarCodigoRecuperacion();
     const hashClave = await bcrypt.hash(claveTemporal, 12);
 
     const usuario = await this.usuarioRepo.save(
@@ -116,6 +121,7 @@ export class EstudiantesService {
         correo,
         hashClave,
         debeCambiarClave: true, // EST-03: cambio obligatorio en el primer inicio de sesión
+        codigoRecuperacionHash: hashCodigoRecuperacion(correo, codigoRecuperacion),
         mfaActivo: false,
         activo: true,
         roles: [rolEstudiante],
@@ -171,8 +177,9 @@ export class EstudiantesService {
       // En entorno académico/demo mostramos la clave temporal en respuesta de registro
       // además de enviarla por el NotificationService (EST-03)
       claveTemporalDemo: claveTemporal,
+      codigoRecuperacion,
       mensaje:
-        'Estudiante registrado exitosamente. Las credenciales temporales han sido remitidas al correo registrado.',
+        'Estudiante registrado exitosamente. Guarda tu contraseña temporal y tu código personal de recuperación.',
     };
   }
 

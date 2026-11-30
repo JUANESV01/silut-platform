@@ -3,6 +3,7 @@ import { Activity, Shield, UserPlus, Users } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { RoleName } from '../types';
 import { MfaSettingsCard } from '../components/ui/MfaSettingsCard';
+import { RecoveryCodeBox } from '../components/ui/RecoveryCodeBox';
 import { StatCard } from '../components/ui/Badges';
 
 type TabAdmin = 'usuarios' | 'auditoria' | 'seguridad';
@@ -24,6 +25,10 @@ export const AdminSistemaPage: React.FC = () => {
     especialidad: '',
   });
   const [mensaje, setMensaje] = useState('');
+  const [ultimoCodigoCreado, setUltimoCodigoCreado] = useState<{
+    correo: string;
+    codigo: string;
+  } | null>(null);
   const [error, setError] = useState('');
 
   const cargarTodo = useCallback(async () => {
@@ -63,9 +68,10 @@ export const AdminSistemaPage: React.FC = () => {
   const crearUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
     setMensaje('');
+    setUltimoCodigoCreado(null);
     setError('');
     try {
-      await apiClient.post('/usuarios', {
+      const { data } = await apiClient.post('/usuarios', {
         correo: nuevoUsuario.correo,
         clave: nuevoUsuario.clave,
         roles: [nuevoUsuario.rol],
@@ -76,6 +82,12 @@ export const AdminSistemaPage: React.FC = () => {
         especialidad: nuevoUsuario.especialidad || undefined,
       });
       setMensaje(`Usuario ${nuevoUsuario.correo} creado con rol ${nuevoUsuario.rol}.`);
+      if (data.codigoRecuperacion) {
+        setUltimoCodigoCreado({
+          correo: data.correo,
+          codigo: data.codigoRecuperacion,
+        });
+      }
       setNuevoUsuario({
         correo: '',
         clave: 'Temporal2026*',
@@ -162,6 +174,14 @@ export const AdminSistemaPage: React.FC = () => {
         <div role="status" className="rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-sm">
           {mensaje}
         </div>
+      )}
+      {ultimoCodigoCreado && (
+        <RecoveryCodeBox
+          codigo={ultimoCodigoCreado.codigo}
+          correo={ultimoCodigoCreado.correo}
+          titulo={`Código de recuperación para ${ultimoCodigoCreado.correo}`}
+          descripcion="Entrega este código junto con la clave temporal para que el usuario pueda restablecer su acceso sin depender de correo."
+        />
       )}
       {error && (
         <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 text-sm">

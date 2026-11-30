@@ -97,63 +97,37 @@ describe('AuthService (Seguridad / ABAS 4 S2 / Bloqueo por fuerza bruta)', () =>
     expect(res.mfaRequired).toBe(true);
   });
 
-  it('permite solicitar y completar la recuperación de contraseña con código temporal de un solo uso', async () => {
-    const store = new Map<string, any>();
-    const cacheService: any = {
-      get: jest.fn((k) => Promise.resolve(store.get(k) ?? null)),
-      set: jest.fn((k, v) => {
-        store.set(k, v);
-        return Promise.resolve();
-      }),
-      del: jest.fn((k) => {
-        store.delete(k);
-        return Promise.resolve();
-      }),
-    };
-    const configService: any = { get: jest.fn().mockReturnValue(undefined) };
-    const recoveryService = new AuthService(
-      usuarioRepo,
-      mockRepo() as any,
-      mockRepo() as any,
-      mockRepo() as any,
-      { signAsync: jest.fn(), verifyAsync: jest.fn(), decode: jest.fn() } as any,
-      configService,
-      eventEmitter,
-      cacheService,
-    );
-
+  it('permite restablecer contraseña con código de recuperación personal guardado (sin correo) y rota el código', async () => {
+    const { hashCodigoRecuperacion } = require('../common/security/recovery-code.util');
+    const codigoInicial = 'SILUT-JUAN-2026-REC1';
     const usuario = {
       id: 'u-rec',
-      correo: 'estudiante@lucytejada.pereira.gov.co',
+      correo: 'juan.villegas@lucytejada.pereira.gov.co',
       hashClave: 'old-hash',
       activo: true,
       debeCambiarClave: true,
       intentosFallidos: 3,
       bloqueadoHasta: new Date(Date.now() + 60000),
+      resetTokenIntentos: 0,
+      codigoRecuperacionHash: hashCodigoRecuperacion(
+        'juan.villegas@lucytejada.pereira.gov.co',
+        codigoInicial,
+      ),
     };
     usuarioRepo.findOne.mockResolvedValue(usuario);
 
-    const reqRes: any = await recoveryService.solicitarRecuperacionClave(
-      { correo: usuario.correo },
-      '127.0.0.1',
-    );
-    expect(reqRes.codigoDemo).toMatch(/^\d{6}$/);
-    expect(eventEmitter.emit).toHaveBeenCalledWith(
-      'usuario.recuperacion_clave',
-      expect.objectContaining({ correo: usuario.correo }),
-    );
-
-    const resetRes = await recoveryService.restablecerClave(
+    const resetRes: any = await service.restablecerClave(
       {
         correo: usuario.correo,
-        codigo: reqRes.codigoDemo,
+        codigo: codigoInicial,
         claveNueva: 'NuevaSegura2026*',
       },
       '127.0.0.1',
     );
     expect(resetRes.message).toContain('restablecida');
+    expect(resetRes.nuevoCodigoRecuperacion).toMatch(/^SILUT-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    expect(resetRes.nuevoCodigoRecuperacion).not.toBe(codigoInicial);
     expect(usuario.intentosFallidos).toBe(0);
     expect(usuario.bloqueadoHasta).toBeNull();
-    expect(store.has(`pwd:reset:${usuario.correo}`)).toBe(false);
   });
 });

@@ -28,6 +28,7 @@ import {
   RoleName,
 } from '../common/enums';
 import { BARRIOS_PEREIRA } from '../common/catalogs/pereira.catalog';
+import { hashCodigoRecuperacion } from '../common/security/recovery-code.util';
 
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
@@ -76,28 +77,46 @@ export class SeedService implements OnApplicationBootstrap {
     });
     if (!rolAdmin || !rolCoord) return;
 
-    const cuentasEquipo = [
-      'juan.villegas@lucytejada.pereira.gov.co',
-      'miguel.florian@lucytejada.pereira.gov.co',
-      'nicolas.botero@lucytejada.pereira.gov.co',
+    const cuentasEquipo: Array<{ correo: string; codigoRec: string }> = [
+      { correo: 'juan.villegas@lucytejada.pereira.gov.co', codigoRec: 'SILUT-JUAN-2026-REC1' },
+      { correo: 'miguel.florian@lucytejada.pereira.gov.co', codigoRec: 'SILUT-MIGU-2026-REC2' },
+      { correo: 'nicolas.botero@lucytejada.pereira.gov.co', codigoRec: 'SILUT-NICO-2026-REC3' },
     ];
 
     const hashGenerica = await bcrypt.hash('Silut2026*', 10);
     let creadas = 0;
 
-    for (const correo of cuentasEquipo) {
-      const existe = await this.usuarioRepo.findOne({ where: { correo } });
+    for (const cuenta of cuentasEquipo) {
+      const existe = await this.usuarioRepo.findOne({ where: { correo: cuenta.correo } });
       if (!existe) {
         await this.usuarioRepo.save(
           this.usuarioRepo.create({
-            correo,
+            correo: cuenta.correo,
             hashClave: hashGenerica,
             debeCambiarClave: true, // Obliga a cambiar contraseña al iniciar sesión
+            codigoRecuperacionHash: hashCodigoRecuperacion(cuenta.correo, cuenta.codigoRec),
             activo: true,
             roles: [rolAdmin, rolCoord],
           }),
         );
         creadas++;
+      } else if (!existe.codigoRecuperacionHash) {
+        existe.codigoRecuperacionHash = hashCodigoRecuperacion(cuenta.correo, cuenta.codigoRec);
+        await this.usuarioRepo.save(existe);
+      }
+    }
+
+    const cuentasDemoRecuperacion: Array<{ correo: string; codigoRec: string }> = [
+      { correo: 'admin@lucytejada.pereira.gov.co', codigoRec: 'SILUT-ADMN-2026-REC0' },
+      { correo: 'coordinacion@lucytejada.pereira.gov.co', codigoRec: 'SILUT-COOR-2026-REC4' },
+      { correo: 'educador@lucytejada.pereira.gov.co', codigoRec: 'SILUT-EDUC-2026-REC5' },
+      { correo: 'estudiante@lucytejada.pereira.gov.co', codigoRec: 'SILUT-ESTU-2026-REC6' },
+    ];
+    for (const demo of cuentasDemoRecuperacion) {
+      const u = await this.usuarioRepo.findOne({ where: { correo: demo.correo } });
+      if (u && !u.codigoRecuperacionHash) {
+        u.codigoRecuperacionHash = hashCodigoRecuperacion(demo.correo, demo.codigoRec);
+        await this.usuarioRepo.save(u);
       }
     }
 

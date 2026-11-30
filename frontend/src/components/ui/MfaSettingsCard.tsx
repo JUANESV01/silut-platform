@@ -73,7 +73,7 @@ export const MfaSettingsCard: React.FC = () => {
             <strong className={usuario?.mfaActivo ? 'text-emerald-700' : 'text-gray-700'}>
               {usuario?.mfaActivo ? 'Activo' : 'Inactivo'}
             </strong>{' '}
-            · Compatible con Google Authenticator y Authy
+            · Gratis y sin SMS usando Google Authenticator o Authy en tu celular
           </p>
         </div>
 
@@ -127,10 +127,11 @@ export const MfaSettingsCard: React.FC = () => {
             </p>
           </div>
           <form onSubmit={activar} className="space-y-3.5">
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Escanea el código QR con tu aplicación autenticadora e ingresa el código de 6 dígitos
-              para confirmar la activación.
-            </p>
+            <ol className="text-xs text-gray-600 leading-relaxed space-y-1 list-decimal list-inside bg-gray-50 rounded-lg p-3 border border-gray-100">
+              <li>Abre <strong>Google Authenticator</strong> o <strong>Authy</strong> gratis en tu celular.</li>
+              <li>Toca <strong>+</strong> y escanea este código QR (o ingresa la clave manual).</li>
+              <li>Escribe los 6 dígitos que aparecen en la app para confirmar.</li>
+            </ol>
             <div>
               <label htmlFor="mfa-verify-code" className="silut-label">Código de 6 dígitos</label>
               <input

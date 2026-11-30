@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Check, Shield } from 'lucide-react';
+import { Check, KeyRound, RefreshCw, Shield } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { MfaSettingsCard } from '../components/ui/MfaSettingsCard';
+import { RecoveryCodeBox } from '../components/ui/RecoveryCodeBox';
 
 export const SeguridadCuentaPage: React.FC = () => {
   const { usuario, actualizarSesion } = useAuth();
@@ -12,6 +13,10 @@ export const SeguridadCuentaPage: React.FC = () => {
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+
+  const [codigoRecuperacion, setCodigoRecuperacion] = useState<string | null>(null);
+  const [generandoCodigo, setGenerandoCodigo] = useState(false);
+  const [errorCodigo, setErrorCodigo] = useState('');
 
   const reglas = [
     { label: 'Mínimo 8 caracteres', ok: claveNueva.length >= 8 },
@@ -40,10 +45,26 @@ export const SeguridadCuentaPage: React.FC = () => {
       setClaveNueva('');
       setConfirmacion('');
       setMensaje('Contraseña actualizada correctamente y registrada en auditoría.');
+      if (data.codigoRecuperacion) {
+        setCodigoRecuperacion(data.codigoRecuperacion);
+      }
     } catch (err) {
       setError(extractErrorMessage(err, 'No se pudo cambiar la contraseña'));
     } finally {
       setGuardando(false);
+    }
+  };
+
+  const handleRegenerarCodigo = async () => {
+    setErrorCodigo('');
+    setGenerandoCodigo(true);
+    try {
+      const { data } = await apiClient.post('/auth/codigo-recuperacion/regenerar');
+      setCodigoRecuperacion(data.codigoRecuperacion);
+    } catch (err) {
+      setErrorCodigo(extractErrorMessage(err, 'No se pudo generar el código de recuperación'));
+    } finally {
+      setGenerandoCodigo(false);
     }
   };
 
@@ -136,6 +157,46 @@ export const SeguridadCuentaPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Código de Recuperación Personal (sin SMTP / Gmail) */}
+      <div className="silut-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-brand-navy" />
+              Código de Recuperación Personal
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Permite recuperar tu contraseña en <span className="font-mono">/recuperar-clave</span> sin
+              depender de correo electrónico. Solo guardamos su huella SHA-256.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={generandoCodigo}
+            onClick={handleRegenerarCodigo}
+            className="silut-btn-secondary h-9 text-xs"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${generandoCodigo ? 'animate-spin' : ''}`} />
+            {generandoCodigo ? 'Generando...' : 'Generar nuevo código'}
+          </button>
+        </div>
+
+        {errorCodigo && (
+          <div role="alert" className="rounded-lg bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 text-xs">
+            {errorCodigo}
+          </div>
+        )}
+
+        {codigoRecuperacion && (
+          <RecoveryCodeBox
+            codigo={codigoRecuperacion}
+            correo={usuario?.correo}
+            titulo="Nuevo código de recuperación generado"
+            descripcion="Cualquier código anterior quedó invalidado. Copia o descarga este código ahora; no se volverá a mostrar."
+          />
+        )}
       </div>
 
       <MfaSettingsCard />

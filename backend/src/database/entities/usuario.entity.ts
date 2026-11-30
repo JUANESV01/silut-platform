@@ -49,6 +49,9 @@ export class Usuario {
   @Column({ name: 'reset_token_intentos', type: 'int', default: 0 })
   resetTokenIntentos: number;
 
+  @Column({ name: 'codigo_recuperacion_hash', type: 'varchar', length: 128, nullable: true })
+  codigoRecuperacionHash: string | null;
+
   @Column({ name: 'ultimo_acceso', type: 'timestamptz', nullable: true })
   ultimoAcceso: Date | null;
 

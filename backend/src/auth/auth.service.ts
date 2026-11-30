@@ -20,6 +20,10 @@ import { Educador, Estudiante, Rol, Usuario } from '../database/entities';
 import { JwtPayload, RoleName } from '../common/enums';
 import { CacheService } from '../common/cache/cache.service';
 import {
+  generarCodigoRecuperacion,
+  hashCodigoRecuperacion,
+} from '../common/security/recovery-code.util';
+import {
   ActualizarRolUsuarioDto,
   CambiarClaveDto,
   CrearUsuarioDto,
@@ -279,6 +283,16 @@ export class AuthService {
 
     usuario.hashClave = await bcrypt.hash(dto.claveNueva, 12);
     usuario.debeCambiarClave = false;
+
+    let codigoRecuperacionNuevo: string | undefined;
+    if (!usuario.codigoRecuperacionHash) {
+      codigoRecuperacionNuevo = generarCodigoRecuperacion();
+      usuario.codigoRecuperacionHash = hashCodigoRecuperacion(
+        usuario.correo,
+        codigoRecuperacionNuevo,
+      );
+    }
+
     await this.usuarioRepo.save(usuario);
 
     this.eventEmitter.emit('auditoria.registrar', {
@@ -300,6 +314,38 @@ export class AuthService {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
       usuario: perfil,
+      ...(codigoRecuperacionNuevo ? { codigoRecuperacion: codigoRecuperacionNuevo } : {}),
+    };
+  }
+
+  /**
+   * Genera o rota el Código de Recuperación Personal del usuario autenticado.
+   * Solo se almacena su hash SHA-256 en PostgreSQL; el código en claro se muestra una única vez.
+   */
+  async regenerarCodigoRecuperacion(usuarioId: string, ip: string) {
+    const usuario = await this.usuarioRepo.findOne({ where: { id: usuarioId, activo: true } });
+    if (!usuario) throw new NotFoundException('Usuario no encontrado');
+
+    const nuevoCodigo = generarCodigoRecuperacion();
+    usuario.codigoRecuperacionHash = hashCodigoRecuperacion(usuario.correo, nuevoCodigo);
+    usuario.resetTokenIntentos = 0;
+    await this.usuarioRepo.save(usuario);
+
+    this.eventEmitter.emit('auditoria.registrar', {
+      usuarioId: usuario.id,
+      usuarioCorreo: usuario.correo,
+      accion: 'GENERAR_CODIGO_RECUPERACION',
+      entidad: 'Usuario',
+      entidadId: usuario.id,
+      detalle: 'Código de recuperación personal generado/rotado',
+      ip,
+      exitoso: true,
+    });
+
+    return {
+      codigoRecuperacion: nuevoCodigo,
+      message:
+        'Guarda este código en un lugar seguro. Te permitirá recuperar tu contraseña sin depender de correo electrónico.',
     };
   }
 
@@ -369,63 +415,61 @@ export class AuthService {
     };
   }
 
+  /**
+   * Restablecimiento de contraseña mediante Código de Recuperación Personal guardado
+   * al crear la cuenta (sin dependencia de Gmail/SMTP).
+   * Al completarse, rota automáticamente el código de recuperación por seguridad.
+   */
   async restablecerClave(dto: RestablecerClaveDto, ip: string) {
     const correo = dto.correo.trim().toLowerCase();
     const usuario = await this.usuarioRepo.findOne({
       where: { correo, activo: true },
     });
 
-    const cached = await this.cacheService.get<{
-      hash: string;
-      usuarioId: string;
-      intentos: number;
-    }>(`pwd:reset:${correo}`);
-
-    const dbValido =
-      !!usuario?.resetTokenHash &&
-      !!usuario?.resetTokenExpira &&
-      usuario.resetTokenExpira.getTime() > Date.now();
-
-    const hashGuardado = dbValido ? usuario!.resetTokenHash! : cached?.hash;
-    const intentosActuales = dbValido
-      ? usuario!.resetTokenIntentos || 0
-      : cached?.intentos || 0;
-
-    if (!usuario || !hashGuardado) {
+    if (!usuario) {
+      this.eventEmitter.emit('auditoria.registrar', {
+        usuarioCorreo: correo,
+        accion: 'RESTABLECIMIENTO_CLAVE_FALLIDO',
+        entidad: 'Usuario',
+        detalle: 'Intento de recuperación con correo inexistente o inactivo',
+        ip,
+        exitoso: false,
+      });
       throw new UnprocessableEntityException(
-        'El código de recuperación es inválido o ha expirado. Solicita uno nuevo.',
+        'El correo o el código de recuperación ingresado no son válidos.',
       );
     }
 
-    if (intentosActuales >= 5) {
-      usuario.resetTokenHash = null;
-      usuario.resetTokenExpira = null;
-      usuario.resetTokenIntentos = 0;
-      await this.usuarioRepo.save(usuario);
-      await this.cacheService.del(`pwd:reset:${correo}`);
+    if ((usuario.resetTokenIntentos || 0) >= 8) {
       throw new HttpException(
         {
           code: 'RESET_TOO_MANY_ATTEMPTS',
-          message: 'Se superó el límite de intentos para este código. Solicita uno nuevo.',
+          message:
+            'Demasiados intentos fallidos con código de recuperación. Contacta al administrador.',
         },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
-    const incomingHash = createHash('sha256')
+    // 1. Verificar contra el Código de Recuperación Personal guardado (método principal sin correo)
+    const hashPersonalIngresado = hashCodigoRecuperacion(correo, dto.codigo);
+    const coincidePersonal =
+      !!usuario.codigoRecuperacionHash &&
+      hashPersonalIngresado === usuario.codigoRecuperacionHash;
+
+    // 2. Compatibilidad opcional con código temporal si alguien usó /recuperar-clave
+    const hashTemporalIngresado = createHash('sha256')
       .update(`${correo}:${dto.codigo.trim()}`)
       .digest('hex');
+    const coincideTemporal =
+      !!usuario.resetTokenHash &&
+      !!usuario.resetTokenExpira &&
+      usuario.resetTokenExpira.getTime() > Date.now() &&
+      hashTemporalIngresado === usuario.resetTokenHash;
 
-    if (incomingHash !== hashGuardado) {
-      usuario.resetTokenIntentos = intentosActuales + 1;
+    if (!coincidePersonal && !coincideTemporal) {
+      usuario.resetTokenIntentos = (usuario.resetTokenIntentos || 0) + 1;
       await this.usuarioRepo.save(usuario);
-      if (cached) {
-        await this.cacheService.set(
-          `pwd:reset:${correo}`,
-          { ...cached, intentos: intentosActuales + 1 },
-          15 * 60,
-        );
-      }
       this.eventEmitter.emit('auditoria.registrar', {
         usuarioId: usuario.id,
         usuarioCorreo: correo,
@@ -436,8 +480,13 @@ export class AuthService {
         ip,
         exitoso: false,
       });
-      throw new UnprocessableEntityException('El código de verificación ingresado es incorrecto.');
+      throw new UnprocessableEntityException(
+        'El correo o el código de recuperación ingresado no son válidos.',
+      );
     }
+
+    // Rotar automáticamente un nuevo código de recuperación personal (un solo uso)
+    const nuevoCodigoRecuperacion = generarCodigoRecuperacion();
 
     usuario.hashClave = await bcrypt.hash(dto.claveNueva, 12);
     usuario.debeCambiarClave = false;
@@ -446,6 +495,10 @@ export class AuthService {
     usuario.resetTokenHash = null;
     usuario.resetTokenExpira = null;
     usuario.resetTokenIntentos = 0;
+    usuario.codigoRecuperacionHash = hashCodigoRecuperacion(
+      usuario.correo,
+      nuevoCodigoRecuperacion,
+    );
     await this.usuarioRepo.save(usuario);
     await this.cacheService.del(`pwd:reset:${correo}`);
 
@@ -455,13 +508,15 @@ export class AuthService {
       accion: 'RESTABLECIMIENTO_CLAVE_EXITOSO',
       entidad: 'Usuario',
       entidadId: usuario.id,
-      detalle: 'Contraseña restablecida mediante código temporal seguro',
+      detalle: 'Contraseña restablecida con código de recuperación personal (código rotado)',
       ip,
       exitoso: true,
     });
 
     return {
-      message: 'Tu contraseña ha sido restablecida correctamente. Ya puedes iniciar sesión.',
+      message:
+        'Tu contraseña ha sido restablecida. Guarda tu nuevo código de recuperación para futuros usos.',
+      nuevoCodigoRecuperacion,
     };
   }
 
@@ -626,11 +681,13 @@ export class AuthService {
     }
 
     const hashClave = await bcrypt.hash(dto.clave, 12);
+    const codigoRecuperacion = generarCodigoRecuperacion();
     const usuario = this.usuarioRepo.create({
       correo,
       hashClave,
       roles,
       debeCambiarClave: dto.debeCambiarClave ?? true,
+      codigoRecuperacionHash: hashCodigoRecuperacion(correo, codigoRecuperacion),
       activo: true,
     });
     const saved = await this.usuarioRepo.save(usuario);
@@ -659,6 +716,7 @@ export class AuthService {
       correo: saved.correo,
       roles: roles.map((r) => r.nombre),
       activo: saved.activo,
+      codigoRecuperacion,
     };
   }
 

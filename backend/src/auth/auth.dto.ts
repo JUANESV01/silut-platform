@@ -57,13 +57,13 @@ export class SolicitarRecuperacionDto {
 }
 
 export class RestablecerClaveDto {
-  @ApiProperty({ example: 'estudiante@lucytejada.pereira.gov.co' })
+  @ApiProperty({ example: 'juan.villegas@lucytejada.pereira.gov.co' })
   @IsEmail({}, { message: 'Ingrese un correo electrónico válido' })
   correo: string;
 
-  @ApiProperty({ example: '482910' })
+  @ApiProperty({ example: 'SILUT-A7K9-M2P4-X8Q3' })
   @IsString()
-  @MinLength(6, { message: 'El código de recuperación debe tener 6 dígitos' })
+  @MinLength(6, { message: 'Ingrese su código de recuperación guardado' })
   codigo: string;
 
   @ApiProperty({ example: 'NuevaClave2026*' })
