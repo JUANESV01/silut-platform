@@ -12,41 +12,47 @@ export const LegalModal: React.FC<LegalModalProps> = ({ open, onClose }) => {
     <Modal
       open={open}
       onClose={onClose}
-      title="Términos, Condiciones y Privacidad · SILUT"
+      title="Términos, Condiciones y Privacidad · Centro Cultural Lucy Tejada"
       maxWidthClass="max-w-3xl"
     >
-      <div className="space-y-4 text-sm leading-relaxed">
+      <div className="space-y-4 text-sm leading-relaxed text-gray-600">
         <section>
           <h3 className="font-semibold text-brand-navy text-base mb-1">
-            1. Responsable del Tratamiento (Ley 1581 de 2012)
+            1. Responsable y Marco Normativo (Ley 1581 de 2012 · Decreto 921 de 2018)
           </h3>
           <p>
-            El <strong>Centro Cultural Lucy Tejada</strong> (Pereira, Colombia), mediante la
-            plataforma <strong>SILUT</strong>, garantiza el tratamiento confidencial y exclusivo de
-            los datos personales para la gestión académica, matrícula, asistencia, evaluación
-            cualitativa y analítica institucional, conforme a la Ley 1581 de 2012 y el Decreto
-            1377 de 2013.
+            La <strong>Alcaldía de Pereira — Secretaría de Cultura (Centro Cultural Lucy Tejada)</strong>,
+            a través de <strong>SILUT</strong>, garantiza el tratamiento confidencial y exclusivo de
+            los datos personales para la gestión académica, matrícula gratuita, asistencia,
+            evaluación cualitativa y analítica cultural, conforme a la{' '}
+            <strong>Ley Estatutaria 1581 de 2012</strong>, el Decreto 1377 de 2013, el Decreto 1074
+            de 2015 y el <strong>Decreto Municipal 921 de 2018</strong>.
           </p>
         </section>
 
         <section>
           <h3 className="font-semibold text-brand-navy text-base mb-1">
-            2. Menores de Edad y Acudientes
+            2. Políticas de Inscripción, Horarios y Permanencia
           </h3>
           <p>
-            El registro de menores de 18 años requiere autorización explícita de su representante
-            legal o acudiente, bajo el principio del interés superior del menor.
+            Los programas de la Escuela de Formación Cultural son gratuitos y con cupos limitados
+            para residentes de Pereira. <strong>No está permitido matricularse en dos grupos con cruce
+            de horarios</strong> en el mismo periodo; acumular 3 o más inasistencias consecutivas
+            genera alerta de seguimiento. Consultas y solicitudes:{' '}
+            <span className="font-mono text-gray-800">escueladeformacioncultural@pereira.gov.co</span>.
           </p>
         </section>
 
         <section>
           <h3 className="font-semibold text-brand-navy text-base mb-1">
-            3. Derechos del Titular y Seguridad
+            3. Menores de Edad, Uso del Portal y Habeas Data
           </h3>
           <p>
-            Puedes conocer, actualizar, rectificar o revocar tus datos personales en cualquier
-            momento. SILUT cifra las contraseñas con <code>bcrypt</code>, protege el tráfico por
-            HTTPS/TLS y registra trazabilidad segura sin exponer credenciales.
+            El registro de menores de 18 años requiere autorización expresa de su representante
+            legal o acudiente. Queda prohibida la comercialización de contenidos del portal sin
+            autorización de la Alcaldía de Pereira. Puedes conocer, actualizar, rectificar o revocar
+            tus datos en tu perfil, en el Centro Cultural Lucy Tejada (Carrera 10 # 16-60) o vía{' '}
+            <span className="font-mono text-gray-800">contactenos@pereira.gov.co</span>.
           </p>
         </section>
 

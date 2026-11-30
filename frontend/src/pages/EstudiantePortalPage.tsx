@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
+  AlertTriangle,
   Bell,
   BookOpen,
   Calendar,
@@ -13,6 +14,48 @@ import { ConceptoBadge, StatCard } from '../components/ui/Badges';
 import { MfaSettingsCard } from '../components/ui/MfaSettingsCard';
 
 type TabEstudiante = 'academico' | 'inscribir' | 'perfil' | 'notificaciones';
+
+function normalizarDia(dia: string): string {
+  return dia
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function horaAMinutos(hhmm: string): number {
+  const [h = '0', m = '0'] = hhmm.trim().split(':');
+  return Number(h) * 60 + Number(m);
+}
+
+function detectarCruceConActivas(
+  grupo: { id: string; periodo: string; horarios: Array<{ diaSemana: string; horaInicio: string; horaFin: string }> },
+  inscripcionesActivas: any[],
+): { grupoConflicto: string; dia: string; horario: string } | null {
+  for (const hObj of grupo.horarios || []) {
+    const diaObj = normalizarDia(hObj.diaSemana);
+    const iniObj = horaAMinutos(hObj.horaInicio);
+    const finObj = horaAMinutos(hObj.horaFin);
+
+    for (const insc of inscripcionesActivas) {
+      if (insc.grupo?.id === grupo.id) continue;
+      if (insc.grupo?.periodo && grupo.periodo && insc.grupo.periodo !== grupo.periodo) continue;
+      for (const hAct of insc.horarios || []) {
+        if (normalizarDia(hAct.diaSemana) !== diaObj) continue;
+        const iniAct = horaAMinutos(hAct.horaInicio);
+        const finAct = horaAMinutos(hAct.horaFin);
+        if (iniObj < finAct && iniAct < finObj) {
+          return {
+            grupoConflicto: `${insc.programa?.nombre || ''} — ${insc.grupo?.nombre || ''}`.trim(),
+            dia: hAct.diaSemana,
+            horario: `${hAct.horaInicio}-${hAct.horaFin}`,
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
 
 export const EstudiantePortalPage: React.FC = () => {
   const [tab, setTab] = useState<TabEstudiante>('academico');
@@ -302,52 +345,81 @@ export const EstudiantePortalPage: React.FC = () => {
       )}
 
       {tab === 'inscribir' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {programas.map((prog) => (
-            <div key={prog.id} className="silut-card p-6 space-y-4">
-              <div>
-                <h2 className="text-base font-semibold text-gray-900">{prog.nombre}</h2>
-                <p className="text-xs text-gray-500 mt-1">{prog.descripcion}</p>
-              </div>
-              <div className="space-y-2.5">
-                {prog.grupos
-                  .filter((g) => g.activo)
-                  .map((g) => {
-                    const yaInscrito = inscripcionesActivas.some((i: any) => i.grupo?.id === g.id);
-                    const sinCupo = g.cuposDisponibles <= 0;
-                    return (
-                      <div
-                        key={g.id}
-                        className="rounded-lg border border-gray-200/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/40"
-                      >
-                        <div className="text-xs space-y-0.5">
-                          <p className="font-semibold text-gray-900 text-sm">{g.nombre}</p>
-                          <p className="text-gray-500">
-                            {g.educador?.nombreCompleto} · {g.salon?.nombre}
-                          </p>
-                          <p className="text-gray-400">
-                            {g.horarios
-                              .map((h) => `${h.diaSemana} ${h.horaInicio}-${h.horaFin}`)
-                              .join(' · ')}
-                          </p>
-                          <p className={sinCupo ? 'text-rose-700 font-medium' : 'text-brand-navy font-medium'}>
-                            {g.cuposDisponibles} cupos disponibles de {g.cupoMax}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={yaInscrito || sinCupo}
-                          onClick={() => inscribirEnGrupo(g.id)}
-                          className="silut-btn-primary h-9 px-3.5 text-xs shrink-0"
+        <div className="space-y-4">
+          <div className="rounded-xl bg-brand-navy-soft/60 border border-brand-navy/10 px-4 py-3 text-xs text-gray-700 leading-relaxed">
+            <strong className="text-brand-navy">Política de matrícula (Centro Cultural Lucy Tejada):</strong>{' '}
+            Los procesos formativos son gratuitos y con cupos limitados. El sistema bloquea
+            automáticamente cualquier <strong>cruce de horarios</strong> con tus clases activas; para
+            cambios o autorizaciones especiales escribe a{' '}
+            <span className="font-mono text-brand-navy">escueladeformacioncultural@pereira.gov.co</span>.
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {programas.map((prog) => (
+              <div key={prog.id} className="silut-card p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">{prog.nombre}</h2>
+                  <p className="text-xs text-gray-500 mt-1">{prog.descripcion}</p>
+                </div>
+                <div className="space-y-2.5">
+                  {prog.grupos
+                    .filter((g) => g.activo)
+                    .map((g) => {
+                      const yaInscrito = inscripcionesActivas.some((i: any) => i.grupo?.id === g.id);
+                      const sinCupo = g.cuposDisponibles <= 0;
+                      const cruce = yaInscrito
+                        ? null
+                        : detectarCruceConActivas(g, inscripcionesActivas);
+                      return (
+                        <div
+                          key={g.id}
+                          className={`rounded-lg border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            cruce
+                              ? 'border-amber-200 bg-brand-gold-soft/50'
+                              : 'border-gray-200/80 bg-gray-50/40'
+                          }`}
                         >
-                          {yaInscrito ? 'Matriculado' : sinCupo ? 'Sin cupo' : 'Matricularme'}
-                        </button>
-                      </div>
-                    );
-                  })}
+                          <div className="text-xs space-y-0.5">
+                            <p className="font-semibold text-gray-900 text-sm">{g.nombre}</p>
+                            <p className="text-gray-500">
+                              {g.educador?.nombreCompleto} · {g.salon?.nombre}
+                            </p>
+                            <p className="text-gray-400">
+                              {g.horarios
+                                .map((h) => `${h.diaSemana} ${h.horaInicio}-${h.horaFin}`)
+                                .join(' · ')}
+                            </p>
+                            <p className={sinCupo ? 'text-rose-700 font-medium' : 'text-brand-navy font-medium'}>
+                              {g.cuposDisponibles} cupos disponibles de {g.cupoMax}
+                            </p>
+                            {cruce && (
+                              <p className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-900 pt-1">
+                                <AlertTriangle className="w-3.5 h-3.5 text-brand-gold shrink-0" />
+                                Cruce con {cruce.grupoConflicto} ({cruce.dia} {cruce.horario})
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={yaInscrito || sinCupo || !!cruce}
+                            onClick={() => inscribirEnGrupo(g.id)}
+                            className="silut-btn-primary h-9 px-3.5 text-xs shrink-0"
+                          >
+                            {yaInscrito
+                              ? 'Matriculado'
+                              : cruce
+                                ? 'Cruce de horario'
+                                : sinCupo
+                                  ? 'Sin cupo'
+                                  : 'Matricularme'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 

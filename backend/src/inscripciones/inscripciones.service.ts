@@ -77,7 +77,7 @@ export class InscripcionesService {
 
       const grupo = await manager.findOne(Grupo, {
         where: { id: dto.grupoId },
-        relations: ['programa', 'educador', 'salon'],
+        relations: ['programa', 'educador', 'salon', 'horarios'],
       });
 
       const inscritosActuales = await manager.count(Inscripcion, {
@@ -88,6 +88,25 @@ export class InscripcionesService {
         where: { estudianteId: estudiante!.id, grupoId: dto.grupoId },
       });
 
+      const inscripcionesActivas = await manager.find(Inscripcion, {
+        where: { estudianteId: estudiante!.id, estado: EstadoInscripcion.ACTIVA },
+        relations: ['grupo', 'grupo.programa', 'grupo.horarios'],
+      });
+
+      const horariosActivosEstudiante = inscripcionesActivas
+        .filter((i) => i.grupoId !== dto.grupoId && i.grupo)
+        .flatMap((i) =>
+          (i.grupo.horarios || []).map((h) => ({
+            grupoId: i.grupo.id,
+            grupoNombre: i.grupo.nombre,
+            programaNombre: i.grupo.programa?.nombre || 'Programa',
+            periodo: i.grupo.periodo,
+            diaSemana: h.diaSemana,
+            horaInicio: h.horaInicio,
+            horaFin: h.horaFin,
+          })),
+        );
+
       const cadena = construirCadenaValidacionInscripcion();
       cadena.validar({
         estudiante: estudiante!,
@@ -96,6 +115,12 @@ export class InscripcionesService {
         inscritosActuales,
         yaInscritoEnGrupo:
           !!existente && existente.estado === EstadoInscripcion.ACTIVA,
+        horariosGrupoObjetivo: (grupo!.horarios || []).map((h) => ({
+          diaSemana: h.diaSemana,
+          horaInicio: h.horaInicio,
+          horaFin: h.horaFin,
+        })),
+        horariosActivosEstudiante,
       });
 
       let inscripcion: Inscripcion;
