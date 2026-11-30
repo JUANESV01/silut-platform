@@ -10,7 +10,6 @@ import {
   Grupo,
   Inscripcion,
   Programa,
-  Sesion,
 } from '../database/entities';
 import {
   ConceptoEvaluacion,
@@ -46,8 +45,6 @@ export class DashboardsService {
     private readonly educadorRepo: Repository<Educador>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
-    @InjectRepository(Sesion)
-    private readonly sesionRepo: Repository<Sesion>,
     @InjectRepository(Asistencia)
     private readonly asistenciaRepo: Repository<Asistencia>,
     @InjectRepository(Evaluacion)

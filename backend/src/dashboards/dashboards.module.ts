@@ -8,7 +8,6 @@ import {
   Grupo,
   Inscripcion,
   Programa,
-  Sesion,
 } from '../database/entities';
 import { DashboardsService } from './dashboards.service';
 import { DashboardsController } from './dashboards.controller';
@@ -21,7 +20,6 @@ import { DashboardsController } from './dashboards.controller';
       Grupo,
       Educador,
       Inscripcion,
-      Sesion,
       Asistencia,
       Evaluacion,
     ]),

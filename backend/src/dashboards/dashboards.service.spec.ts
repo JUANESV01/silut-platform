@@ -25,7 +25,6 @@ describe('DashboardsService (ADM-05 / Proxy de Caché TR-1)', () => {
       mockRepo() as any,
       mockRepo() as any,
       mockRepo() as any,
-      mockRepo() as any,
       cacheService,
       { get: jest.fn().mockReturnValue('3') } as any,
     );
